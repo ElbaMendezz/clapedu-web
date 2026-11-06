@@ -13,6 +13,7 @@
   --vac-deep: #2a1457; /* morado profundo: fondo del hero y degradados */
   --vac-green: #009879; /* verde de estado/acentos sobre fondo claro */
   --vac-surface: #f6f5fa; /* fondo de la sección de vacantes */
+  --vac-surface-soft: #fafafc; /* fondo de la sección "Vida en CLAP" */
   --vac-surface-card: #f7f7fa; /* tarjetas secundarias, aside, habilidades */
   --vac-surface-alt: #efeff5; /* hover de botones fantasma, aviso de cierre */
   --vac-muted: #8a8699; /* etiquetas en mayúscula */

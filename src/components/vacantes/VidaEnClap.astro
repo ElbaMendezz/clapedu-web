@@ -1,0 +1,289 @@
+---
+import Icon from "../presupuestos/Icon.astro";
+import CarruselPilar from "./CarruselPilar.astro";
+import { PILARES } from "../../data/vida-en-clap";
+---
+
+<section id="como-es-trabajar-en-clap" class="vida">
+  <!-- Halos decorativos de fondo -->
+  <div class="halo halo--turquesa" aria-hidden="true"></div>
+  <div class="halo halo--morado" aria-hidden="true"></div>
+
+  <div class="vac-container relativo">
+    <div class="encabezado">
+      <div class="pildora">
+        <Icon name="Sparkles" width="14" height="14" class="pildora-icono" />
+        <span class="pildora-texto">Vida en CLAP</span>
+      </div>
+
+      <h2>
+        Del propósito a la acción: <span class="acento">cómo es trabajar en CLAP</span>
+      </h2>
+
+      <p class="intro">
+        En CLAP construimos un equipo autónomo, diverso y crítico, donde el conocimiento no se queda
+        en la teoría, sino que se lleva al territorio. Aquí no vienes solo a cumplir un rol; vienes a
+        resolver problemas reales, desarrollar tu potencial y ver el impacto directo de lo que haces.
+      </p>
+
+      <div class="ubicacion">
+        <Icon name="MapPin" width="16" height="16" class="ubicacion-icono" />
+        <span>Centro de Bucaramanga, Santander · Colombia</span>
+      </div>
+    </div>
+
+    <div class="grilla">
+      {
+        PILARES.map((pilar, indice) => (
+          <article class="pilar">
+            <CarruselPilar
+              fotos={pilar.fotos}
+              etiqueta={pilar.etiqueta}
+              indice={indice}
+              icono={pilar.icono}
+            />
+
+            <div class="texto">
+              <div>
+                <p class="bajada">{pilar.bajada}</p>
+                <h3>{pilar.titulo}</h3>
+                <p class="descripcion">{pilar.descripcion}</p>
+              </div>
+
+              {pilar.puntos.length > 0 && (
+                <ul class="puntos">
+                  {pilar.puntos.map((punto) => (
+                    <li>
+                      <span class="vineta" aria-hidden="true"></span>
+                      <span>{punto}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </article>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<script>
+  import { attachCarruselPilar } from "../../scripts/vida-en-clap-carrusel";
+
+  document
+    .querySelectorAll<HTMLElement>("[data-carrusel-pilar]")
+    .forEach((carrusel) => attachCarruselPilar(carrusel));
+</script>
+
+<style>
+  .vida {
+    position: relative;
+    overflow: hidden;
+    padding: 80px 0;
+    background: var(--vac-surface-soft);
+    border-top: 1px solid var(--color-border);
+  }
+
+  .halo {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(64px);
+    pointer-events: none;
+  }
+  .halo--turquesa {
+    top: -128px;
+    right: 0;
+    width: 520px;
+    height: 520px;
+    background: rgba(59, 224, 187, 0.06);
+  }
+  .halo--morado {
+    bottom: -144px;
+    left: 0;
+    width: 560px;
+    height: 560px;
+    background: rgba(67, 25, 124, 0.05);
+  }
+  .relativo {
+    position: relative;
+  }
+
+  .encabezado {
+    max-width: 820px;
+    margin: 0 auto 64px;
+    text-align: center;
+  }
+
+  .pildora {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 16px;
+    margin-bottom: 20px;
+    border: 1px solid rgba(19, 184, 154, 0.35);
+    border-radius: 9999px;
+    background: rgba(19, 184, 154, 0.08);
+  }
+  .pildora :global(.pildora-icono) {
+    flex: none;
+    color: var(--vac-green);
+  }
+  .pildora-texto {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--vac-green);
+  }
+
+  h2 {
+    margin-bottom: 24px;
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-size: clamp(2.1rem, 4vw, 3.15rem);
+    line-height: 1.08;
+    letter-spacing: -0.03em;
+    color: var(--vac-title);
+    text-wrap: balance;
+  }
+  .acento {
+    color: var(--color-ink-strong);
+  }
+
+  .intro {
+    font-size: 16.5px;
+    line-height: 1.7;
+    color: var(--vac-body);
+    text-wrap: balance;
+  }
+
+  .ubicacion {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 24px;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--color-ink-soft);
+  }
+  .ubicacion :global(.ubicacion-icono) {
+    flex: none;
+    color: var(--color-teal-dark);
+  }
+
+  .grilla {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+  }
+
+  .pilar {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+    background: #fff;
+    border: 1px solid var(--color-border);
+    border-radius: 28px;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .pilar:hover {
+    transform: translateY(-6px);
+    border-color: #dfd8ee;
+    box-shadow: 0 30px 60px -24px rgba(52, 28, 101, 0.22);
+  }
+
+  .texto {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 28px;
+  }
+
+  .bajada {
+    margin-bottom: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-teal-dark);
+  }
+  h3 {
+    margin-bottom: 14px;
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-size: 22px;
+    line-height: 1.18;
+    letter-spacing: -0.02em;
+    color: var(--color-ink);
+    transition: color 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .pilar:hover h3 {
+    color: var(--color-ink-strong);
+  }
+  .descripcion {
+    margin-bottom: 20px;
+    font-size: 15px;
+    line-height: 1.68;
+    color: var(--vac-body);
+  }
+
+  .puntos {
+    padding-top: 20px;
+    border-top: 1px solid var(--vac-divider);
+    list-style: none;
+  }
+  .puntos li {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 13.5px;
+    font-weight: 500;
+    line-height: 1.375;
+    color: #554e6d;
+  }
+  .puntos li + li {
+    margin-top: 10px;
+  }
+  .vineta {
+    flex: none;
+    width: 6px;
+    height: 6px;
+    margin-top: 8px;
+    border-radius: 50%;
+    background: var(--color-teal-dark);
+  }
+
+  @media (min-width: 640px) {
+    .vida {
+      padding: 112px 0;
+    }
+    .encabezado {
+      margin-bottom: 80px;
+    }
+    .intro {
+      font-size: 18px;
+    }
+    .texto {
+      padding: 36px;
+    }
+    h3 {
+      font-size: 24px;
+    }
+    .descripcion {
+      font-size: 15.5px;
+    }
+    .puntos li {
+      font-size: 14px;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .grilla {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 40px;
+    }
+  }
+</style>

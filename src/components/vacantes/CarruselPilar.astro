@@ -1,0 +1,277 @@
+---
+import { Image } from "astro:assets";
+import Icon from "../presupuestos/Icon.astro";
+import type { FotoPilar, IconoPilar } from "../../data/vida-en-clap";
+
+interface Props {
+  fotos: FotoPilar[];
+  /** Insignia flotante sobre la foto y nombre accesible de la galería. */
+  etiqueta: string;
+  /** Posición del pilar (0-based) para el número "01." de la esquina. */
+  indice: number;
+  icono: IconoPilar;
+}
+
+const { fotos, etiqueta, indice, icono } = Astro.props;
+const total = fotos.length;
+const varias = total > 1;
+
+// Ancho real de la tarjeta: 2 columnas desde 1024 px (contenedor de 1240 px
+// con 48 px de relleno y 40 px de separación), 1 columna por debajo.
+const sizes =
+  "(min-width: 1240px) 552px, (min-width: 1024px) calc((100vw - 136px) / 2), (min-width: 640px) calc(100vw - 64px), calc(100vw - 40px)";
+---
+
+<div
+  class="carrusel"
+  role="region"
+  aria-roledescription="carrusel"
+  aria-label={`Galería de fotos de ${etiqueta}`}
+  data-carrusel-pilar
+>
+  <div class="pista" data-pista>
+    {
+      fotos.map((foto, i) => (
+        <div class="diapositiva" data-diapositiva aria-hidden={i === 0 ? "false" : "true"}>
+          <Image
+            src={foto.src}
+            alt={foto.alt}
+            widths={[480, 640, 960, 1200]}
+            sizes={sizes}
+            loading="lazy"
+            decoding="async"
+          />
+        </div>
+      ))
+    }
+  </div>
+
+  <!-- Degradado inferior para la legibilidad de los controles -->
+  <div class="degradado" aria-hidden="true"></div>
+
+  <div class="insignia">
+    <span>
+      <Icon name={icono} width="14" height="14" class="insignia-icono" />
+      {etiqueta}
+    </span>
+  </div>
+
+  <div class="numero" aria-hidden="true">{`0${indice + 1}.`}</div>
+
+  {
+    varias && (
+      <>
+        <button type="button" class="flecha flecha--prev" aria-label="Foto anterior" data-flecha="prev">
+          <Icon name="ChevronLeft" width="20" height="20" stroke-width="2.4" />
+        </button>
+        <button type="button" class="flecha flecha--next" aria-label="Foto siguiente" data-flecha="next">
+          <Icon name="ChevronRight" width="20" height="20" stroke-width="2.4" />
+        </button>
+
+        <div class="barra">
+          <span class="contador" data-contador>1 / {total}</span>
+          <div class="puntos" role="tablist" aria-label="Selector de fotografías">
+            {fotos.map((_, i) => (
+              <button
+                type="button"
+                role="tab"
+                class="punto"
+                aria-selected={i === 0 ? "true" : "false"}
+                aria-label={`Ir a foto ${i + 1} de ${total}`}
+                data-punto
+              />
+            ))}
+          </div>
+        </div>
+      </>
+    )
+  }
+</div>
+
+<style>
+  .carrusel {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    background: var(--color-border);
+    user-select: none;
+  }
+
+  .pista {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    transition: transform 500ms cubic-bezier(0, 0, 0.2, 1);
+  }
+  .diapositiva {
+    position: relative;
+    flex: none;
+    width: 100%;
+    height: 100%;
+  }
+  .diapositiva :global(img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .degradado {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(to top, rgba(20, 8, 43, 0.75), transparent, rgba(0, 0, 0, 0.2));
+    background: linear-gradient(
+      to top in oklab,
+      rgba(20, 8, 43, 0.75),
+      transparent,
+      rgba(0, 0, 0, 0.2)
+    );
+  }
+
+  .insignia {
+    position: absolute;
+    top: 16px;
+    left: 16px;
+    z-index: 20;
+    pointer-events: none;
+  }
+  .insignia span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 9999px;
+    background: rgba(20, 11, 44, 0.85);
+    backdrop-filter: blur(12px);
+    color: #fff;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 12px;
+    box-shadow:
+      0 4px 6px -1px rgba(0, 0, 0, 0.1),
+      0 2px 4px -2px rgba(0, 0, 0, 0.1);
+  }
+  .insignia :global(.insignia-icono) {
+    flex: none;
+    color: var(--color-teal);
+  }
+
+  .numero {
+    position: absolute;
+    top: 14px;
+    right: 16px;
+    z-index: 20;
+    pointer-events: none;
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-size: 20px;
+    color: rgba(255, 255, 255, 0.9);
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.1)) drop-shadow(0 1px 1px rgba(0, 0, 0, 0.06));
+  }
+
+  .flecha {
+    position: absolute;
+    top: 50%;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 50%;
+    background: rgba(20, 8, 43, 0.7);
+    backdrop-filter: blur(12px);
+    color: #fff;
+    cursor: pointer;
+    translate: 0 -50%;
+    box-shadow:
+      0 10px 15px -3px rgba(0, 0, 0, 0.1),
+      0 4px 6px -4px rgba(0, 0, 0, 0.1);
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .flecha--prev {
+    left: 10px;
+  }
+  .flecha--next {
+    right: 10px;
+  }
+  .flecha:hover {
+    background: var(--color-teal-dark);
+    scale: 1.05;
+  }
+  .flecha:focus-visible {
+    outline: 2px solid #fff;
+  }
+
+  .barra {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 12px;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+  }
+  .contador {
+    padding: 2px 10px;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 9999px;
+    background: rgba(20, 8, 43, 0.6);
+    backdrop-filter: blur(8px);
+    color: rgba(255, 255, 255, 0.9);
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 11.5px;
+  }
+  .puntos {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 9999px;
+    background: rgba(20, 8, 43, 0.6);
+    backdrop-filter: blur(8px);
+  }
+  .punto {
+    width: 8px;
+    height: 8px;
+    padding: 0;
+    border: 0;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.5);
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .punto:hover {
+    background: rgba(255, 255, 255, 0.8);
+  }
+  .punto[aria-selected="true"] {
+    width: 24px;
+    background: var(--color-teal);
+    box-shadow: 0 0 8px rgba(59, 224, 187, 0.7);
+  }
+
+  @media (min-width: 640px) {
+    .carrusel {
+      aspect-ratio: 16 / 9;
+    }
+    .flecha {
+      width: 40px;
+      height: 40px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pista {
+      transition: none;
+    }
+  }
+</style>
