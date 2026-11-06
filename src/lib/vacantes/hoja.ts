@@ -2,16 +2,11 @@
  * Lectura de las vacantes desde la Google Sheet pública de Talento Humano.
  *
  * Port del servicio del prototipo ("trabaja con nosotros"), pero solo del lado
- * servidor: aquí no hay CORS, así que basta el CSV de gviz y se elimina el
- * respaldo JSONP del navegador. La hoja es contenido editable por terceros, así
- * que todo enlace que sale de ella se sanea (ver `sanearEnlace`/`sanearImagen`).
+ * servidor: aquí no hay CORS, así que bastan las exportaciones CSV (se elimina
+ * el respaldo JSONP del navegador). La hoja es contenido editable por terceros,
+ * así que todo enlace que sale de ella se sanea (ver `sanearEnlace`/`sanearImagen`).
  */
-import {
-  AREAS_CLAP,
-  DOCUMENTOS_ESTANDAR,
-  POSTULACION_FORM_URL,
-  TALENTO_HUMANO_EMAIL,
-} from "../../data/vacantes";
+import { AREAS_CLAP, DOCUMENTOS_ESTANDAR, POSTULACION_FORM_URL } from "../../data/vacantes";
 import type { AreaClap, EstadoVacante, Vacante } from "./types";
 
 export interface ConfigHoja {
@@ -24,7 +19,10 @@ export interface ConfigHoja {
 const HOJA_ID_POR_DEFECTO = "151kEyiRZB6gG7UKHVVgQgnqyQ3bl0fROjfuoJN-3CsM";
 const HOJA_GID_POR_DEFECTO = "965160966";
 
-const TIMEOUT_MS = 5000;
+/** Tope por intento y presupuesto total de todos los intentos de una lectura:
+ * una petición de usuario nunca espera más de `PRESUPUESTO_MS` a Google. */
+const TIMEOUT_MS = 4000;
+const PRESUPUESTO_MS = 8000;
 
 type FilaCruda = Record<string, string>;
 
@@ -49,7 +47,7 @@ export function resolverConfigHoja(
 function normalizarClave(valor: string): string {
   return String(valor || "")
     .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+    .replace(/\p{M}/gu, "")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
@@ -58,7 +56,7 @@ function normalizarClave(valor: string): string {
 function slugify(valor: string): string {
   return String(valor || "")
     .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+    .replace(/\p{M}/gu, "")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
@@ -133,10 +131,30 @@ function matrizAObjetos(matriz: string[][]): FilaCruda[] {
   return resultado;
 }
 
-async function descargarCsv(id: string, gid?: string): Promise<FilaCruda[]> {
+/** `export` devuelve la hoja tal cual, con la fila 1 como encabezados exactos.
+ * `gviz` los infiere por tipo de dato y se equivoca con columnas mixtas texto/
+ * número (p. ej. una remuneración "A convenir" junto a "$2.350.000"); con
+ * `headers=1` se le obliga a tratar la fila 1 como encabezados. */
+type Fuente = "export" | "gviz";
+
+function urlHoja(id: string, fuente: Fuente, gid?: string): string {
+  const base = `https://docs.google.com/spreadsheets/d/${id}`;
   const consulta = gid ? `&gid=${encodeURIComponent(gid)}` : "";
-  const url = `https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:csv${consulta}`;
-  const res = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(TIMEOUT_MS) });
+  return fuente === "export"
+    ? `${base}/export?format=csv${consulta}`
+    : `${base}/gviz/tq?tqx=out:csv&headers=1${consulta}`;
+}
+
+async function descargarCsv(
+  id: string,
+  fuente: Fuente,
+  gid: string | undefined,
+  timeoutMs: number,
+): Promise<FilaCruda[]> {
+  const res = await fetch(urlHoja(id, fuente, gid), {
+    cache: "no-store",
+    signal: AbortSignal.timeout(timeoutMs),
+  });
   if (!res.ok) throw new Error(`Google Sheets respondió HTTP ${res.status}`);
 
   const texto = await res.text();
@@ -147,14 +165,28 @@ async function descargarCsv(id: string, gid?: string): Promise<FilaCruda[]> {
   return matrizAObjetos(parsearCsv(texto));
 }
 
-/** Primero la pestaña por `gid`; si falla, la primera pestaña del libro. */
+/** Pestaña por `gid` con `export`, luego con `gviz` y, si hay `gid`, la
+ * primera pestaña del libro (por si el `gid` ya no existe). */
 async function cargarFilas({ id, gid }: ConfigHoja): Promise<FilaCruda[]> {
-  try {
-    return await descargarCsv(id, gid);
-  } catch (error) {
-    if (!gid) throw error;
-    return await descargarCsv(id);
+  const intentos: Array<[Fuente, string | undefined]> = [
+    ["export", gid],
+    ["gviz", gid],
+  ];
+  if (gid) intentos.push(["gviz", undefined]);
+
+  const limite = Date.now() + PRESUPUESTO_MS;
+  let ultimoError: unknown = new Error("Tiempo agotado al leer la hoja de Google Sheets.");
+
+  for (const [fuente, pestana] of intentos) {
+    const restante = limite - Date.now();
+    if (restante <= 0) break;
+    try {
+      return await descargarCsv(id, fuente, pestana, Math.min(TIMEOUT_MS, restante));
+    } catch (error) {
+      ultimoError = error;
+    }
   }
+  throw ultimoError;
 }
 
 /** Valor de la primera columna que coincida con algún alias (exacto, o parcial
@@ -281,6 +313,7 @@ export async function leerVacantesDeHoja(config: ConfigHoja): Promise<Vacante[]>
 
   for (const fila of filas) {
     const cargo = tomarCampo(fila, [
+      "cargo de la vacante",
       "cargo",
       "nombre del cargo",
       "titulo de la vacante",
@@ -294,7 +327,7 @@ export async function leerVacantesDeHoja(config: ConfigHoja): Promise<Vacante[]>
     if (estado === null) continue;
 
     const idBase =
-      slugify(tomarCampo(fila, ["id", "slug", "identificador"]) || cargo) ||
+      slugify(tomarCampo(fila, ["id o nombre de la vacante", "id", "slug", "identificador"]) || cargo) ||
       `vacante-${vacantes.length + 1}`;
     let id = idBase;
     for (let n = 2; idsUsados.has(id); n++) id = `${idBase}-${n}`;
@@ -319,10 +352,15 @@ export async function leerVacantesDeHoja(config: ConfigHoja): Promise<Vacante[]>
       "profesion",
     ]);
     const responsabilidades = separarLista(
-      tomarCampo(fila, ["responsabilidades", "responsabilidades principales", "funciones"]),
+      tomarCampo(fila, ["responsabilidades principales", "responsabilidades", "funciones"]),
     );
     const listaRequisitos = separarLista(
-      tomarCampo(fila, ["requisitos", "requisitos y experiencia", "requisitos indispensables"]),
+      tomarCampo(fila, [
+        "requisitos y experiencias",
+        "requisitos y experiencia",
+        "requisitos",
+        "requisitos indispensables",
+      ]),
     );
     const conocimientos = separarLista(
       tomarCampo(fila, [
@@ -346,7 +384,15 @@ export async function leerVacantesDeHoja(config: ConfigHoja): Promise<Vacante[]>
       modalidad: tomarCampo(fila, ["modalidad de trabajo", "modalidad"]) || undefined,
       ubicacion: tomarCampo(fila, ["ciudad", "ubicacion", "lugar", "sede"]) || undefined,
       tipoContrato: tomarCampo(fila, ["tipo de contrato", "contrato", "vinculacion"]) || undefined,
-      salario: tomarCampo(fila, ["salario", "asignacion salarial", "rango salarial"]) || undefined,
+      salario:
+        tomarCampo(fila, [
+          "remuneracion",
+          "salario",
+          "asignacion salarial",
+          "rango salarial",
+          "compensacion",
+          "honorarios",
+        ]) || undefined,
       resumen,
       objetivoRol: objetivoRol || resumen,
       perfilRequerido: perfilRequerido || undefined,
@@ -360,9 +406,6 @@ export async function leerVacantesDeHoja(config: ConfigHoja): Promise<Vacante[]>
       informacionAdicional:
         tomarCampo(fila, ["informacion adicional", "notas de postulacion", "instrucciones"]) ||
         "Completa el formulario oficial de postulación adjuntando tu documentación requerida.",
-      correoPostulacion:
-        tomarCampo(fila, ["correo recepcion", "correo", "correo postulacion", "email"]) ||
-        TALENTO_HUMANO_EMAIL,
       enlacePostulacion:
         sanearEnlace(
           tomarCampo(fila, [

@@ -1,5 +1,13 @@
 ---
 import Icon from "../presupuestos/Icon.astro";
+
+interface Props {
+  /** `true` cuando la hoja de vacantes no se pudo leer (503): la vacante puede
+   * existir, solo que no se pudo consultar. */
+  temporal?: boolean;
+}
+
+const { temporal = false } = Astro.props;
 ---
 
 <section class="no-encontrada">
@@ -7,11 +15,14 @@ import Icon from "../presupuestos/Icon.astro";
 
   <div class="vac-container relativo">
     <div class="cuerpo">
-      <p class="sobretitulo">Error 404</p>
-      <h1>Esta vacante ya no está disponible</h1>
+      <p class="sobretitulo">{temporal ? "Error 503" : "Error 404"}</p>
+      <h1>{temporal ? "No pudimos cargar la vacante" : "Esta vacante ya no está disponible"}</h1>
       <p class="descripcion">
-        Puede que la convocatoria haya sido retirada o que el enlace esté incompleto. Explora las
-        vacantes que tenemos abiertas ahora mismo.
+        {
+          temporal
+            ? "Estamos teniendo un problema para consultar las convocatorias. Intenta de nuevo en unos minutos."
+            : "Puede que la convocatoria haya sido retirada o que el enlace esté incompleto. Explora las vacantes que tenemos abiertas ahora mismo."
+        }
       </p>
       <a href="/vacantes#vacantes" class="boton">
         Ver vacantes disponibles

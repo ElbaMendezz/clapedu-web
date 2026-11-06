@@ -37,7 +37,6 @@ export interface Vacante {
   conocimientosHabilidades?: string[];
   documentosPostulacion?: string[];
   informacionAdicional?: string;
-  correoPostulacion?: string;
   /** Enlace de postulación; solo http(s) o mailto (ver `hoja.ts`). */
   enlacePostulacion: string;
   /** URL de la pieza gráfica oficial; solo http(s) o ruta absoluta del sitio. */

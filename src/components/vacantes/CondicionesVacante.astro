@@ -20,20 +20,14 @@ interface Fila {
   icono: string;
   etiqueta: string;
   valor?: string;
-  tipo: "salario" | "dato" | "correo";
+  tipo: "salario" | "dato";
 }
 const filas = (
   [
-    { icono: "Banknote", etiqueta: "Salario mensual", valor: vacante.salario, tipo: "salario" },
+    { icono: "Banknote", etiqueta: "Remuneración", valor: vacante.salario, tipo: "salario" },
     { icono: "FileText", etiqueta: "Tipo de contrato", valor: vacante.tipoContrato, tipo: "dato" },
     { icono: "MapPin", etiqueta: "Modalidad de trabajo", valor: modalidadTexto(vacante), tipo: "dato" },
     { icono: "Briefcase", etiqueta: "Experiencia mínima", valor: vacante.experiencia, tipo: "dato" },
-    {
-      icono: "Mail",
-      etiqueta: "Correo oficial de recepción",
-      valor: vacante.correoPostulacion,
-      tipo: "correo",
-    },
   ] satisfies Fila[]
 ).filter((fila) => fila.valor);
 ---
@@ -57,26 +51,15 @@ const filas = (
 
     {
       activa ? (
-        <div class="acciones">
-          <a
-            href={vacante.enlacePostulacion}
-            target={externo ? "_blank" : undefined}
-            rel={externo ? "noopener noreferrer" : undefined}
-            class="postular"
-          >
-            {porCorreo ? "Postularme por correo" : "Postularme ahora"}
-            <Icon name="ArrowUpRight" width="16" height="16" stroke-width="2.4" />
-          </a>
-
-          {vacante.correoPostulacion && (
-            <BotonCopiar
-              variante="aside"
-              texto={vacante.correoPostulacion}
-              etiqueta="Copiar correo de Talento Humano"
-              etiquetaCopiado="Correo copiado al portapapeles"
-            />
-          )}
-        </div>
+        <a
+          href={vacante.enlacePostulacion}
+          target={externo ? "_blank" : undefined}
+          rel={externo ? "noopener noreferrer" : undefined}
+          class="postular"
+        >
+          {porCorreo ? "Postularme por correo" : "Postularme ahora"}
+          <Icon name="ArrowUpRight" width="16" height="16" stroke-width="2.4" />
+        </a>
       ) : (
         <div class="cierre">Esta convocatoria ya no recibe nuevas postulaciones.</div>
       )
@@ -166,18 +149,6 @@ const filas = (
     font-size: 20px;
     font-variant-numeric: tabular-nums;
   }
-  .dd--correo {
-    font-weight: 700;
-    color: var(--color-ink-strong);
-    word-break: break-all;
-  }
-
-  .acciones {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-
   .postular {
     display: inline-flex;
     align-items: center;

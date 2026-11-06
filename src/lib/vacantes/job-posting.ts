@@ -22,9 +22,15 @@ function tipoEmpleo(tipoContrato?: string): string | undefined {
   return undefined;
 }
 
-/** "$2.350.000 - $3.350.000 mensual" → { min: 2350000, max: 3350000 }. */
+/** Unidades distintas a la mensual: "$13.000 por caracterización validada",
+ * "$50.000 la hora"… Declararlas como salario mensual sería marcado falso. */
+const OTRA_UNIDAD = /\b(por|hora|d[ií]a|semana|quincena|a[nñ]o|anual|proyecto|servicio)\b/i;
+
+/** "$2.350.000 - $3.350.000 mensual" → { min: 2350000, max: 3350000 }.
+ * Solo si el texto no declara otra unidad que la mensual. */
 function rangoSalarial(salario?: string): { min: number; max: number } | undefined {
-  const numeros = (salario ?? "").match(/\d[\d.]*/g)?.map((n) => Number(n.replaceAll(".", "")));
+  if (!salario || OTRA_UNIDAD.test(salario)) return undefined;
+  const numeros = salario.match(/\d[\d.]*/g)?.map((n) => Number(n.replaceAll(".", "")));
   if (!numeros?.length || numeros.some((n) => !Number.isFinite(n) || n <= 0)) return undefined;
   return { min: Math.min(...numeros), max: Math.max(...numeros) };
 }

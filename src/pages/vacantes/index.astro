@@ -8,8 +8,9 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
 import SaltoContenido from "../../components/vacantes/SaltoContenido.astro";
 import Hero from "../../components/vacantes/Hero.astro";
 import Listado from "../../components/vacantes/Listado.astro";
+import VidaEnClap from "../../components/vacantes/VidaEnClap.astro";
 import Ecosistema from "../../components/vacantes/Ecosistema.astro";
-import { getVacantes } from "../../lib/vacantes/obtener-vacantes";
+import { cacheControl, getVacantes } from "../../lib/vacantes/obtener-vacantes";
 import { rutaVacante } from "../../lib/vacantes/presentacion";
 import "../../styles/vacantes.css";
 
@@ -19,12 +20,9 @@ if (vacanteLegado) {
   return Astro.redirect(rutaVacante(vacanteLegado), 301);
 }
 
-const vacantes = await getVacantes();
+const { vacantes, degradada } = await getVacantes();
 
-Astro.response.headers.set(
-  "Cache-Control",
-  "public, max-age=60, s-maxage=300, stale-while-revalidate=600",
-);
+Astro.response.headers.set("Cache-Control", cacheControl(degradada));
 ---
 
 <BaseLayout
@@ -49,6 +47,7 @@ Astro.response.headers.set(
   <div class="vac-page">
     <Hero />
     <Listado vacantes={vacantes} />
+    <VidaEnClap />
     <Ecosistema />
   </div>
 </BaseLayout>

@@ -6,25 +6,28 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
 import SaltoContenido from "../../components/vacantes/SaltoContenido.astro";
 import DetalleHero from "../../components/vacantes/DetalleHero.astro";
 import DetalleContenido from "../../components/vacantes/DetalleContenido.astro";
+import VidaEnClap from "../../components/vacantes/VidaEnClap.astro";
 import Ecosistema from "../../components/vacantes/Ecosistema.astro";
 import NoEncontrada from "../../components/vacantes/NoEncontrada.astro";
-import { getVacante } from "../../lib/vacantes/obtener-vacantes";
+import { cacheControl, getVacante } from "../../lib/vacantes/obtener-vacantes";
 import { rutaVacante } from "../../lib/vacantes/presentacion";
 import { buildJobPosting, serializeJsonLd } from "../../lib/vacantes/job-posting";
 import "../../styles/vacantes.css";
 
 const { id } = Astro.params;
-const vacante = id ? await getVacante(id) : undefined;
+const { vacante, degradada } = id
+  ? await getVacante(id)
+  : { vacante: undefined, degradada: false };
 
-if (vacante) {
-  Astro.response.headers.set(
-    "Cache-Control",
-    "public, max-age=60, s-maxage=300, stale-while-revalidate=600",
-  );
-} else {
+Astro.response.headers.set("Cache-Control", cacheControl(degradada || !vacante));
+
+if (!vacante) {
+  // Sin lecturas buenas de la hoja no se sabe si la vacante existe: 503 con
+  // reintento, para que un buscador no la dé de baja como si fuera un 404.
   // No se usa Astro.rewrite("/404"): Astro no permite reescribir una ruta
-  // on-demand hacia una estática. Se responde 404 con una pantalla propia.
-  Astro.response.status = 404;
+  // on-demand hacia una estática, así que se responde con una pantalla propia.
+  Astro.response.status = degradada ? 503 : 404;
+  if (degradada) Astro.response.headers.set("Retry-After", "60");
 }
 
 const ruta = vacante ? rutaVacante(vacante.id) : "/vacantes";
@@ -71,21 +74,22 @@ const descripcion =
           vacante={vacante}
           urlCompartir={new URL(ruta, Astro.site).toString()}
         />
+        <VidaEnClap />
         <Ecosistema />
       </div>
     </BaseLayout>
   ) : (
     <BaseLayout
-      title="Vacante no disponible"
-      titleOverride="Vacante no disponible | CLAP – Centro Latinoamericano del Propósito"
-      description="Esta convocatoria ya no está disponible. Explora las vacantes abiertas en CLAP."
+      title={degradada ? "No pudimos cargar la vacante" : "Vacante no disponible"}
+      titleOverride={`${degradada ? "No pudimos cargar la vacante" : "Vacante no disponible"} | CLAP – Centro Latinoamericano del Propósito`}
+      description="Explora las vacantes abiertas en CLAP."
       path="/vacantes"
       noindex
       activeDropdown="conocenos"
       activeNavLink="vacantes"
     >
       <div class="vac-page">
-        <NoEncontrada />
+        <NoEncontrada temporal={degradada} />
       </div>
     </BaseLayout>
   )

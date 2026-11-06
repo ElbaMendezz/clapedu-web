@@ -2,7 +2,7 @@
 import FiltroAreas from "./FiltroAreas.astro";
 import VacanteCard from "./VacanteCard.astro";
 import EstadoVacio from "./EstadoVacio.astro";
-import { AREAS_CLAP, TALENTO_HUMANO_EMAIL } from "../../data/vacantes";
+import { AREAS_CLAP } from "../../data/vacantes";
 import type { Vacante } from "../../lib/vacantes/types";
 
 interface Props {
@@ -60,10 +60,10 @@ const areas: string[] = [
         </p>
       </div>
       <div>
-        <div class="paso paso--ink">03. Postúlate por el canal oficial</div>
+        <div class="paso paso--ink">03. Postúlate ahora en la vacante</div>
         <p>
-          Haz clic en el botón de postulación de la oferta o envía tu documentación a{" "}
-          <a href={`mailto:${TALENTO_HUMANO_EMAIL}`}>{TALENTO_HUMANO_EMAIL}</a>.
+          Completa tus datos y envía los requisitos solicitados directamente desde el formulario de
+          la vacante.
         </p>
       </div>
     </div>
@@ -182,17 +182,6 @@ const areas: string[] = [
     line-height: 1.6;
     color: var(--vac-body);
   }
-  .guia p a {
-    font-weight: 600;
-    color: var(--color-ink-strong);
-    text-decoration: underline;
-    text-underline-offset: 2px;
-    transition: color 0.15s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-  .guia p a:hover {
-    color: var(--vac-green);
-  }
-
   @media (min-width: 640px) {
     .listado {
       padding: 96px 0;
